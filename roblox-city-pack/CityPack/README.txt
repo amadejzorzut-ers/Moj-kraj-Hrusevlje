@@ -8,6 +8,7 @@ FOLDERS
   Signs      stop, speed limit, no parking, street name
   Roads      straight, crosswalk, intersection, sidewalk, curb, curb corner
   Props      bench, trash can, hydrant, bollard, cone, barrier, security camera
+  StreetWall 12 pieces that join side by side to close off a street (see below).
   CityPack_all.blend   everything in one file, if you want to edit in Blender
   WHERE_TO_PUT_THINGS.png   example town layout
 
@@ -22,6 +23,19 @@ IMPORTING (one .fbx at a time)
      Parking garage: it has no ramps yet, so you can only use the ground floor.
   5. Make sure every part is Anchored, or it will fall over.
   6. Parts named Glass: set Transparency to about 0.5 to see inside.
+
+CLOSING OFF A STREET (StreetWall folder)
+  - Every piece is 16 studs deep. Widths are 20 studs, except the "Narrow"
+    pieces and Wall10 (10 studs) and the corner (16 x 16).
+  - Line two up once, then duplicate and move sideways. No gaps between them.
+  - The corner turns the street. Rotate it to turn the other way.
+  - Lowest point is 20 studs, well above a normal jump. Set CanCollide on
+    and CollisionFidelity Box for WallBody and Gate parts.
+  - Close both ends of the street too.
+
+COLLISION
+  Turn CanCollide OFF for parts whose names end in Details, Windows, Frames
+  or Lettering. Otherwise their invisible collision can block doorways.
 
 TIPS
   - Build one of each, then copy it with Ctrl+D.
