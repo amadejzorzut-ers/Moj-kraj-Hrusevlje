@@ -370,6 +370,273 @@ def house(name, wall, roofc, trim):
     return m
 
 
+# ---------------------------------------------------------------- towers (outside only)
+
+def block(m, x, y, z, w, d, h, body, band, style="bands", fh=12, group="WallBody"):
+    """Solid building block with cheap window strips. style: bands, glass or grid."""
+    if style == "glass":
+        m.box(x, y, z, w, d, h, "glass", group)
+    else:
+        m.box(x, y, z, w, d, h, body, group)
+    for fl in range(int(h // fh)):
+        zz = z + fl * fh
+        if style == "bands":
+            m.box(x, y, zz + 3.5, w + 0.3, d + 0.3, 5, "glass", "Windows")
+        elif style == "glass":
+            m.box(x, y, zz, w + 0.5, d + 0.5, 1.2, band, "Frames")
+        else:
+            nx, nd = int(w // 7), int(d // 7)
+            for i in range(nx):
+                xx = x - w / 2 + w * (i + 0.5) / nx
+                for s in (-1, 1):
+                    m.box(xx, y + s * d / 2, zz + 3.5, 3.6, 0.4, 5.5, "glass", "Windows")
+                    m.box(xx, y + s * d / 2, zz + 3, 4.4, 0.7, 0.5, band, "Frames")
+            for i in range(nd):
+                yy = y - d / 2 + d * (i + 0.5) / nd
+                for s in (-1, 1):
+                    m.box(x + s * w / 2, yy, zz + 3.5, 0.4, 3.6, 5.5, "glass", "Windows")
+                    m.box(x + s * w / 2, yy, zz + 3, 0.7, 4.4, 0.5, band, "Frames")
+    if style in ("glass", "bands"):
+        for i in range(int(w // 8) + 1):
+            xx = x - w / 2 + w * i / int(w // 8)
+            for s in (-1, 1):
+                m.box(xx, y + s * (d / 2 + 0.25), z, 0.6, 0.6, h, band, "Frames")
+        for i in range(int(d // 8) + 1):
+            yy = y - d / 2 + d * i / int(d // 8)
+            for s in (-1, 1):
+                m.box(x + s * (w / 2 + 0.25), yy, z, 0.6, 0.6, h, band, "Frames")
+    m.box(x, y, z + h, w + 1.2, d + 1.2, 1.2, band, "Roof" + group[8:])
+
+
+def entrance(m, d, color, width=10):
+    front = -d / 2
+    m.box(0, front - 0.6, 0, width + 2, 0.6, 11.5, color, "Entrance")
+    for s in (-1, 1):
+        m.box(s * width / 4, front - 0.95, 0, width / 2 - 0.6, 0.3, 10, "navy", "Entrance")
+        m.box(s * 0.9, front - 1.2, 4, 0.3, 0.3, 2.5, "lightgrey", "Entrance")
+    m.box(0, front - 2.5, 11.5, width + 6, 5, 0.6, color, "Entrance")
+
+
+def glass_tower():
+    m = Model("SkyscraperGlass")
+    block(m, 0, 0, 0, 40, 40, 192, "glass", "navy", "glass")
+    entrance(m, 40, "navy", 14)
+    m.box(0, 0, 193, 20, 20, 8, "darkgrey", "Crown")
+    m.rod((0, 0, 201), (0, 0, 232), 0.8, "lightgrey", "Antenna", radius2=0.2)
+    m.box(0, 0, 232, 1, 1, 1, "red", "Antenna")
+    return m
+
+
+def stepped_tower():
+    m = Model("SkyscraperStepped")
+    block(m, 0, 0, 0, 44, 44, 72, "sand", "cream", "grid")
+    block(m, 0, 0, 73, 34, 34, 60, "sand", "cream", "grid", group="WallBody2")
+    block(m, 0, 0, 134, 24, 24, 48, "sand", "cream", "grid", group="WallBody3")
+    entrance(m, 44, "darkwood", 12)
+    m.rod((0, 0, 183), (0, 0, 205), 6, "teal", "Crown", radius2=0.3, sides=4)
+    return m
+
+
+def office_tower():
+    m = Model("SkyscraperOffice")
+    block(m, 0, 0, 0, 48, 32, 144, "lightgrey", "darkgrey", "bands")
+    entrance(m, 32, "darkgrey")
+    m.box(0, -17, 145.5, 30, 1, 8, "navy", "Signboard")
+    m.text("NOVA TECH", 0, -17.7, 149.5, 5, "white", max_width=28)
+    m.rod((10, 0, 145), (10, 0, 146), 9, "darkgrey", "Helipad", sides=16)
+    m.text("H", 10, 0, 146, 0.1, "white")
+    return m
+
+
+def twin_tower():
+    m = Model("SkyscraperTwin")
+    for s, name in ((-1, "WallBody"), (1, "WallBody2")):
+        block(m, s * 20, 0, 0, 24, 28, 168, "glass", "darkgreen", "glass", group=name)
+    m.box(0, 0, 96, 16, 10, 10, "darkgreen", "Bridge")
+    m.box(0, 0, 98, 16.2, 10.2, 6, "glass", "Bridge")
+    return m
+
+
+def brick_tower():
+    m = Model("TowerFlats")
+    block(m, 0, 0, 0, 36, 30, 120, "darkbrick", "cream", "grid")
+    entrance(m, 30, "cream", 8)
+    m.rod((9, 6, 121), (9, 6, 131), 5, "wood", "WaterTank", sides=12)
+    m.rod((9, 6, 131), (9, 6, 135), 5.5, "darkwood", "WaterTank", radius2=0.3, sides=12)
+    return m
+
+
+def hotel():
+    m = Model("Hotel")
+    block(m, 0, 0, 0, 56, 30, 96, "cream", "brick", "grid")
+    entrance(m, 30, "brick", 12)
+    m.box(0, -15.8, 84, 30, 1, 9, "brick", "Signboard")
+    m.text("GRAND HOTEL", 0, -16.5, 88.5, 5, "yellow", max_width=28)
+    return m
+
+
+def hospital():
+    m = Model("Hospital")
+    block(m, 0, 0, 0, 64, 36, 60, "white", "teal", "grid")
+    entrance(m, 36, "teal", 14)
+    m.box(0, -18.6, 49, 36, 0.8, 8, "white", "Signboard")
+    m.text("CITY HOSPITAL", 3, -19.2, 53, 4.5, "teal", max_width=28)
+    m.box(-15, -19.2, 50.2, 1.6, 0.4, 5.6, "red", "Signboard")
+    m.box(-15, -19.2, 52.2, 5.6, 0.4, 1.6, "red", "Signboard")
+    return m
+
+
+def office_small(name, body, band):
+    m = Model(name)
+    block(m, 0, 0, 0, 34, 28, 48, body, band, "bands")
+    entrance(m, 28, band, 8)
+    m.box(-8, 6, 49, 6, 5, 3, "lightgrey", "RoofUnit")
+    return m
+
+
+def parking_garage():
+    m = Model("ParkingGarage")
+    w, d = 56, 40
+    for fl in range(4):
+        z = fl * 11
+        m.box(0, 0, z, w, d, 1, "grey", f"Floor{fl}")
+        for x in (-w / 2 + 1, -9, 9, w / 2 - 1):
+            for y in (-d / 2 + 1, d / 2 - 1):
+                m.box(x, y, z + 1, 2, 2, 10, "lightgrey", f"WallPillar{fl}")
+        if fl:
+            for y in (-d / 2 + 0.3, d / 2 - 0.3):
+                m.box(0, y, z + 1, w, 0.6, 3, "yellow", f"WallRail{fl}{'F' if y < 0 else 'B'}")
+    m.box(0, -d / 2 - 0.4, 34, 8, 0.6, 8, "blue", "Signboard")
+    m.text("P", 0, -d / 2 - 0.9, 38, 7, "white")
+    return m
+
+
+def townhouses():
+    m = Model("Townhouses")
+    for i, (body, roof) in enumerate((("red", "darkgrey"), ("teal", "darkbrick"), ("sand", "darkwood"))):
+        x = (i - 1) * 16
+        h = 24 + (i % 2) * 4
+        m.box(x, 0, 0, 16, 22, h, body, f"WallBody{i}")
+        m.box(x, 0, h, 17, 23, 1.5, roof, "Roof")
+        m.box(x - 3, -11.3, 0, 5, 0.6, 9, "darkwood", "Doors")
+        m.box(x - 3, -12.5, 0, 7, 2.4, 0.5, "sidewalk", "Steps")
+        window(m, x + 4, -11, 3.5, 4, 5, "f", "white")
+        for dx in (-4, 4):
+            window(m, x + dx, -11, 15, 4, 5, "f", "white")
+    return m
+
+
+def modern_house():
+    m = Model("ModernHouse")
+    m.box(-6, 0, 0, 24, 22, 12, "white", "WallBody")
+    m.box(2, -2, 12, 28, 20, 11, "darkgrey", "WallBody2")
+    m.box(13, 2, 0, 12, 16, 11, "wood", "WallGarage")
+    for z, x, y, wid in ((2, -10, -11.2, 10), (14, 2, -12.2, 20)):
+        m.box(x, y, z, wid, 0.4, 7.5, "glass", "Windows")
+        for k in (-1, 0, 1):
+            m.box(x + k * wid / 2, y - 0.2, z, 0.3, 0.3, 7.5, "black", "Frames")
+    m.box(1, -11.3, 0, 5, 0.6, 9, "darkwood", "Doors")
+    m.box(13, -6.2, 0, 9, 0.5, 8, "lightgrey", "Doors")
+    m.box(2, -2, 23, 29, 21, 0.8, "white", "Roof")
+    return m
+
+
+def cinema():
+    m = Model("Cinema")
+    w, d = 48, 36
+    m.box(0, 0, 0, w, d, 30, "purple", "WallBody")
+    m.box(0, 0, 30, w + 1, d + 1, 1.5, "black", "Roof")
+    entrance(m, d, "black", 16)
+    m.box(0, -d / 2 - 2, 14, 30, 4, 8, "white", "Signboard")
+    m.text("STARLIGHT CINEMA", 0, -d / 2 - 4.3, 18, 3.5, "red", max_width=28)
+    for i in range(16):
+        m.box(-15 + i * 2, -d / 2 - 4.3, 14.3, 0.7, 0.4, 0.7, "lamp", "Bulb")
+    for x in (-18, 18):
+        m.box(x, -d / 2 - 0.3, 3, 7, 0.5, 9, "yellow", "Posters")
+        m.box(x, -d / 2 - 0.6, 4, 5.5, 0.3, 7, "navy", "Posters")
+    return m
+
+
+def gas_station():
+    m = Model("GasStation")
+    m.box(0, 0, 0, 60, 44, 0.3, "darkgrey", "Floor")
+    m.box(16, 10, 0.3, 24, 18, 12, "white", "WallBody")
+    m.box(16, 10, 12.3, 25, 19, 1.5, "red", "Roof")
+    m.box(16, 0.8, 0.3, 18, 0.4, 8, "glass", "Windows")
+    m.text("MART", 16, 0.4, 10.3, 2.4, "red")
+    for x in (-22, -6):
+        for y in (-12, 4):
+            m.box(x, y, 0.3, 1.4, 1.4, 13, "lightgrey", f"WallPost{x}{y}")
+    m.box(-14, -4, 13.3, 26, 24, 2, "red", "Canopy")
+    m.text("FUELCO", -14, -16.2, 14.3, 1.6, "white")
+    for x in (-19, -9):
+        m.box(x, -4, 0.3, 3, 8, 0.6, "lightgrey", "PumpBase")
+        m.box(x, -4, 0.9, 2, 1.6, 4.5, "red", "Pumps")
+        m.box(x, -4.9, 3.5, 1.4, 0.2, 1.2, "black", "Pumps")
+    return m
+
+
+# ---------------------------------------------------------------- more walk-in buildings
+
+def bank():
+    m = Model("Bank")
+    w, d = 44, 34
+    shell(m, w, d, 1, "cream", "darkgrey", door_w=8, fh=18)
+    sign(m, "UNION BANK", w, d, 13, "navy", "yellow")
+    for x in (-17, -9, 9, 17):
+        m.rod((x, -d / 2 - 2, 0), (x, -d / 2 - 2, 12.5), 1.1, "white", f"WallColumn{x}", sides=10)
+    m.box(0, -d / 2 - 1.8, 12.5, 40, 3.6, 0.5, "white", "Portico")
+    counter(m, -10, 2, 14)
+    # vault room with a doorway, and gold inside
+    m.box(2, 12, 0.4, 0.8, 8, 12, "grey", "WallVaultSide")
+    m.box(19.6, 8.4, 0.4, 2.8, 0.8, 12, "grey", "WallVaultA")
+    m.box(6, 8.4, 0.4, 7.2, 0.8, 12, "grey", "WallVaultB")
+    m.box(14, 8.4, 9.4, 8.8, 0.8, 3, "grey", "WallVaultTop")
+    m.rod((5, 7.9, 6), (5, 7.5, 6), 2, "darkgrey", "VaultWheel", sides=12)
+    for i in range(3):
+        for k in range(3 - i):
+            m.box(12 + k * 2.4 + i * 1.2, 13, 0.4 + i, 2, 1.2, 1, "yellow", "Gold")
+    return m
+
+
+def diner():
+    m = Model("Diner")
+    w, d = 36, 24
+    shell(m, w, d, 1, "red", "white", front_glass=True)
+    sign(m, "SUNNY DINER", w, d, 10.2, "white", "red")
+    counter(m, 0, 5, 18)
+    for x in (-6, -2, 2, 6):
+        m.rod((x, 2.4, 0.4), (x, 2.4, 2.4), 0.3, "lightgrey", "Stools")
+        m.rod((x, 2.4, 2.4), (x, 2.4, 3), 0.9, "red", "Stools")
+    for x in (-13, 13):
+        m.box(x, -4, 0.4, 4, 4, 3, "white", "Table")
+        for s in (-1, 1):
+            m.box(x, -4 + s * 3.5, 0.4, 4.5, 1.6, 2.2, "red", "Seats")
+    return m
+
+
+def supermarket():
+    m = Model("Supermarket")
+    w, d = 56, 36
+    shell(m, w, d, 1, "white", "green", door_w=10, fh=14, front_glass=True)
+    sign(m, "FRESHWAY MARKET", w, d, 10.3, "green")
+    for x in (-18, -9, 9, 18):
+        shelf(m, x, 4, 18, ["red", "yellow", "green", "blue", "orange"])
+    for x in (-8, 8):
+        counter(m, x, -10, 5)
+    return m
+
+
+def fire_station():
+    m = Model("FireStation")
+    w, d = 46, 34
+    shell(m, w, d, 1, "brick", "white", door_w=24, fh=18)
+    sign(m, "FIRE STATION", w, d, 12, "white", "red")
+    m.box(-w / 2 + 5, d / 2 - 5, 18.6, 9, 9, 16, "brick", "Tower")
+    m.box(-w / 2 + 5, d / 2 - 5, 34.6, 10, 10, 1, "white", "Tower")
+    return m
+
+
 # ---------------------------------------------------------------- street props
 
 def streetlight():
@@ -552,6 +819,15 @@ BUILDINGS = [
     warehouse, apartments,
     lambda: house("HouseBlue", "blue", "darkgrey", "white"),
     lambda: house("HouseYellow", "yellow", "darkbrick", "white"),
+    # second set (keep new ones at the end)
+    glass_tower, stepped_tower, office_tower, twin_tower, brick_tower,
+    hotel, hospital, parking_garage, cinema, gas_station,
+    lambda: office_small("OfficeBlue", "blue", "white"),
+    lambda: office_small("OfficeGreen", "green", "cream"),
+    townhouses, modern_house,
+    lambda: house("HouseGreen", "green", "darkwood", "cream"),
+    lambda: house("HouseWhite", "white", "navy", "darkgrey"),
+    bank, diner, supermarket, fire_station,
 ]
 LIGHTS = [streetlight, lantern, traffic_light]
 SIGNS = [
@@ -582,7 +858,7 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     os.makedirs(OUT, exist_ok=True)
     mat = make_material()
-    rows = [("Buildings", BUILDINGS, 0, 70), ("Lights", LIGHTS, -60, 14),
+    rows = [("Buildings", BUILDINGS, 0, 90), ("Lights", LIGHTS, -60, 14),
             ("Signs", SIGNS, -80, 14), ("Roads", ROADS, -120, 46), ("Props", PROPS, -165, 14)]
     for folder, makers, row_y, gap in rows:
         for i, make in enumerate(makers):
@@ -594,7 +870,7 @@ def main():
             # lay everything out in rows inside the .blend (after exporting at the origin)
             cols = 5 if folder == "Buildings" else len(makers)
             dx = (i % cols - (cols - 1) / 2) * gap
-            dy = row_y + (i // cols) * 75
+            dy = row_y + (i // cols) * 90
             for ob in col.objects:
                 ob.location += Vector((dx, dy, 0))
     bpy.data.images["palette"].pack()
