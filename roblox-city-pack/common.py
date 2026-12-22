@@ -11,13 +11,16 @@ import bmesh
 from mathutils import Matrix, Vector
 
 COLORS = {
-    "white": "EDEDEA", "black": "1B1C1F", "dark": "2E3034", "gunmetal": "45484D", "steel": "7D8188",
+    "white": "EDEDEA", "black": "1B1C1F", "dark": "2E3034", "gunmetal": "34373C", "steel": "6E7278",
     "silver": "BFC3C8", "chrome": "E2E5E8", "glass": "5B7F9C", "lamp": "FFF3C4", "red": "C22A27",
     "darkred": "7E1C1C", "orange": "E5782E", "yellow": "F2C230", "gold": "C9A23C", "green": "3E7D4A",
     "olive": "66703F", "darkgreen": "23452F", "blue": "2F66A8", "navy": "1D2C4A", "skyblue": "69B7E0",
     "teal": "2E8C8C", "purple": "6D4C8F", "pink": "E58BB0", "cream": "E8D9B5", "tan": "B89A6A",
-    "wood": "8A5530", "darkwood": "553219", "brown": "6B4428", "bread": "D59A4C", "meat": "6E3A22",
-    "rubber": "151515", "brass": "B8913E", "beige": "D8CBB0",
+    "wood": "6E3F1F", "darkwood": "3F2414", "brown": "6B4428", "bread": "D59A4C", "meat": "6E3A22",
+    "rubber": "151515", "rosso": "8F1018", "sapphire": "163D73", "amber": "C8920F", "pearl": "DADBD8",
+    "copper": "A84A12", "lagoon": "3F7C99", "graphite": "565B62", "titanium": "9EA3A9", "moss": "4B5236",
+    "obsidian": "111214", "midnight": "141F38", "smoke": "1C2732", "gloss": "0E0F11", "carbon": "232528",
+    "lensred": "6E0B10", "amberlens": "D9820F", "brass": "B8913E", "beige": "D8CBB0",
 }
 
 
@@ -34,6 +37,15 @@ def material(color):
     b.inputs["Base Color"].default_value = (*rgb, 1)
     b.inputs["Roughness"].default_value = 0.35 if color in ("chrome", "silver", "glass", "gold") else 0.55
     b.inputs["Metallic"].default_value = 0.7 if color in ("chrome", "silver", "gold", "brass") else 0.1
+    if color in ("gunmetal", "steel", "dark", "black"):
+        b.inputs["Metallic"].default_value = 0.55
+        b.inputs["Roughness"].default_value = 0.38
+    if color in ("rosso", "sapphire", "amber", "pearl", "copper", "lagoon", "graphite", "titanium", "moss",
+                 "obsidian", "midnight", "smoke", "gloss", "lensred", "amberlens", "carbon", "lamp"):
+        b.inputs["Roughness"].default_value = 0.06 if color == "smoke" else 0.2
+        b.inputs["Metallic"].default_value = 0.45 if color in ("graphite", "titanium", "sapphire", "rosso", "copper") else 0.15
+        if "Coat Weight" in b.inputs:
+            b.inputs["Coat Weight"].default_value = 0.6
     return mat
 
 
@@ -59,6 +71,8 @@ class Model:
 
     def rod(self, a, b, r, color, role="Body", sides=10, r2=None):
         a, b = Vector(a), Vector(b)
+        if getattr(self, "bevel", 0) and sides >= 8:
+            sides = min(28, int(sides * 1.6))
         axis = (b - a).normalized()
         u = axis.orthogonal().normalized()
         w = axis.cross(u)
@@ -98,9 +112,16 @@ class Model:
             bm = bmesh.new()
             bm.from_mesh(me)
             bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            if getattr(self, "bevel", 0) and not role.startswith("Mount"):
+                edges = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(35)]
+                bmesh.ops.bevel(bm, geom=edges, offset=self.bevel, segments=2, profile=.6,
+                                affect="EDGES", clamp_overlap=True)
             bm.to_mesh(me)
             bm.free()
             me.materials.append(material(color))
+            if getattr(self, "smooth", False):  # curved panels, crisp edges
+                me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+                me.set_sharp_from_angle(angle=math.radians(38))
             ob = bpy.data.objects.new(f"{role}_{color}", me)
             lo = Vector(map(min, zip(*verts)))
             hi = Vector(map(max, zip(*verts)))

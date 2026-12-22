@@ -456,6 +456,38 @@ def barrett():
     return g
 
 
+def detail(g):
+    """Muzzle bore, pins, safety lever and magazine ribs."""
+    def verts(role):
+        return [v / g.scale for (r, _c), (vs, _f) in g.groups.items() if r == role for v in vs]
+
+    muzzle = verts("MountMuzzle")
+    mx, mz = max(v.x for v in muzzle), sum(v.z for v in muzzle) / len(muzzle)
+    g.barrel(mx - .9, mx - .15, mz, .55, "black", "Bore")
+    trig = verts("Trigger")
+    if trig:
+        tx, tz = max(v.x for v in trig), max(v.z for v in trig)
+        for y in (-1.75, 1.75):
+            for dx, dz in ((-4.5, 1.6), (4.5, 1.2)):
+                g.rod((tx + dx, y * .75, tz + dz), (tx + dx, y * 1.02, tz + dz), .42, "steel", "Pins", 10)
+        g.rod((tx - 3, -1.5, tz + 1.4), (tx - 3, -2.05, tz + 1.4), .6, "gunmetal", "Safety", 10)
+        g.b(tx - 4.6, tx - 3, tz + 1.1, tz + 1.7, .3, "gunmetal", "Safety", -2.05)
+    mag = verts("Magazine")
+    if mag:
+        zs = [v.z for v in mag]
+        xs = [v.x for v in mag]
+        h = max(zs) - min(zs)
+        if h > 9 and max(xs) - min(xs) < 14:
+            for k in range(2, 7):
+                z = max(zs) - h * k / 8
+                near = [v.x for v in mag if abs(v.z - z) < h / 8 + .5]
+                if near:
+                    mid = (max(near) + min(near)) / 2
+                    for y in (-1.3, 1.3):
+                        g.b(mid - 1.3, mid + 1.3, z - .18, z + .18, .22, "gunmetal", "Magazine", y)
+    return g
+
+
 GUNS = [
     revolver,
     lever_action,

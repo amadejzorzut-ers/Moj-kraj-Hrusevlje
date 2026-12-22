@@ -15,41 +15,53 @@ args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
 OUT = os.path.abspath(args[0] if args else "CityPack")
 
 COLORS = {
-    "white": "F2F0EA", "cream": "E8D9B5", "brick": "A84B3A", "darkbrick": "7A342B",
-    "blue": "3D6FA5", "navy": "22344F", "green": "4F8A5B", "darkgreen": "2F5940",
-    "yellow": "F2C230", "orange": "E5782E", "red": "C8322D", "grey": "9A9DA1",
-    "lightgrey": "C9CBCD", "darkgrey": "55585D", "black": "1F2023", "asphalt": "3A3C40",
-    "glass": "7FC4E8", "wood": "9A6B3F", "darkwood": "5E3F27", "sidewalk": "B7B5AF",
-    "grass": "5FA04A", "teal": "2E8C8C", "purple": "6D4C8F", "sand": "CDB58A",
-    "lamp": "FFF0B0",
+    "white": "D6D3CB",
+    "cream": "C4B393",
+    "brick": "83453A",
+    "darkbrick": "5C302A",
+    "blue": "46607A",
+    "navy": "222C3A",
+    "green": "55705A",
+    "darkgreen": "2D4235",
+    "yellow": "B99A4C",
+    "orange": "A9673C",
+    "red": "8E342F",
+    "grey": "83868A",
+    "lightgrey": "B3B4B3",
+    "darkgrey": "45474A",
+    "black": "1C1D1F",
+    "asphalt": "333436",
+    "glass": "4A6072",
+    "wood": "77573A",
+    "darkwood": "453022",
+    "sidewalk": "9D9B95",
+    "grass": "566E3C",
+    "teal": "3D6B6B",
+    "purple": "54465F",
+    "sand": "A99574",
+    "lamp": "F4E6B8",
 }
 NAMES = list(COLORS)
 GRID = 8
 
 
 def make_material():
-    size, cell = 256, 256 // GRID
-    img = bpy.data.images.new("palette", size, size, alpha=True)
-    px = [0.0] * (size * size * 4)
-    for y in range(size):
-        for x in range(size):
-            i = (y // cell) * GRID + (x // cell)
-            h = COLORS[NAMES[i]] if i < len(NAMES) else "FF00FF"
-            o = (y * size + x) * 4
-            px[o:o + 4] = [int(h[0:2], 16) / 255, int(h[2:4], 16) / 255, int(h[4:6], 16) / 255, 1.0]
-    img.pixels = px
-    img.filepath_raw = os.path.join(OUT, "palette.png")
-    img.file_format = "PNG"
-    img.save()
-    mat = bpy.data.materials.new("Palette")
+    return None
+
+
+def color_material(color):
+    name = "city_" + color
+    mat = bpy.data.materials.get(name)
+    if mat:
+        return mat
+    h = COLORS[color]
+    rgb = [(int(h[i:i + 2], 16) / 255) ** 2.2 for i in (0, 2, 4)]
+    mat = bpy.data.materials.new(name)
     mat.use_nodes = True
-    nodes = mat.node_tree.nodes
-    tex = nodes.new("ShaderNodeTexImage")
-    tex.image = img
-    tex.interpolation = "Closest"
-    bsdf = nodes["Principled BSDF"]
-    bsdf.inputs["Roughness"].default_value = 0.8
-    mat.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    b = mat.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*rgb, 1)
+    b.inputs["Roughness"].default_value = 0.08 if color == "glass" else 0.8
+    b.inputs["Metallic"].default_value = 0.6 if color == "glass" else 0.0
     return mat
 
 
@@ -61,12 +73,10 @@ class Model:
         self.groups = {}
 
     def mesh(self, verts, faces, color, group="Details"):
-        g = self.groups.setdefault(group, ([], []))
+        g = self.groups.setdefault((group, color), ([], []))
         base = len(g[0])
         g[0].extend(Vector(v) for v in verts)
-        i = NAMES.index(color)
-        uv = ((i % GRID + 0.5) / GRID, (i // GRID + 0.5) / GRID)
-        g[1].extend(([base + k for k in f], uv) for f in faces)
+        g[1].extend([base + k for k in f] for f in faces)
 
     def box(self, x, y, z, sx, sy, sz, color, group="Details", rz=0):
         """x, y = centre; z = bottom."""
@@ -109,24 +119,19 @@ class Model:
         bpy.data.curves.remove(cu)
         bpy.data.meshes.remove(me)
 
-    def build(self, mat):
+    def build(self, mat=None):
         col = bpy.data.collections.new(self.name)
         bpy.context.scene.collection.children.link(col)
-        for group, (verts, faces) in self.groups.items():
-            me = bpy.data.meshes.new(f"{self.name}_{group}")
-            me.from_pydata(verts, [], [f for f, _ in faces])
-            uvs = me.uv_layers.new(name="UVMap")
-            for poly, (_, uv) in zip(me.polygons, faces):
-                for li in poly.loop_indices:
-                    uvs.data[li].uv = uv
+        for (group, color), (verts, faces) in self.groups.items():
+            me = bpy.data.meshes.new(f"{self.name}_{group}_{color}")
+            me.from_pydata(verts, [], faces)
             bm = bmesh.new()
             bm.from_mesh(me)
             bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
             bm.to_mesh(me)
             bm.free()
-            me.materials.append(mat)
-            ob = bpy.data.objects.new(f"{self.name}_{group}", me)
-            # origin at the centre of each part, so Roblox collision boxes line up
+            me.materials.append(color_material(color))
+            ob = bpy.data.objects.new(f"{group.replace('_', '')}_{color}", me)
             lo = Vector(map(min, zip(*verts)))
             hi = Vector(map(max, zip(*verts)))
             mid = (lo + hi) / 2
@@ -1062,6 +1067,12 @@ PROPS = [bench, trash_can, hydrant, bollard, cone, barrier, camera]
 
 def export(col, folder):
     os.makedirs(os.path.join(OUT, folder), exist_ok=True)
+    for ob in col.objects:
+        name = ob.name.split(".")[0]
+        other = bpy.data.objects.get(name)
+        if other and other != ob:
+            other.name = name + ".old"
+        ob.name = name
     bpy.ops.object.select_all(action="DESELECT")
     for ob in col.objects:
         ob.select_set(True)
@@ -1070,6 +1081,42 @@ def export(col, folder):
         object_types={"MESH"}, apply_scale_options="FBX_SCALE_UNITS",
         axis_forward="-Z", axis_up="Y", path_mode="COPY", embed_textures=True,
         add_leaf_bones=False, bake_anim=False)
+
+
+LUA = '''-- Select imported buildings or street pieces in the Explorer, paste this into the
+-- Command Bar (View > Command Bar) and press Enter. It sets colours, real materials
+-- and collisions from each part's name.
+local COLORS = {
+%s
+}
+local MATERIALS = {
+	brick = "Brick", darkbrick = "Brick", cream = "Concrete", white = "Concrete", grey = "Concrete",
+	lightgrey = "Concrete", sidewalk = "Concrete", darkgrey = "Slate", asphalt = "Asphalt",
+	wood = "WoodPlanks", darkwood = "Wood", grass = "Grass", black = "Metal", glass = "Glass",
+	sand = "Sandstone", lamp = "Neon",
+}
+for _, model in game:GetService("Selection"):Get() do
+	for _, part in model:GetDescendants() do
+		if not part:IsA("BasePart") then continue end
+		local role, color = string.match(part.Name, "^(.-)_(%%a+)")
+		if not role or not COLORS[color] then continue end
+		if part:IsA("MeshPart") then part.TextureID = "" end
+		part.Color = COLORS[color]
+		part.Material = Enum.Material[MATERIALS[color] or "SmoothPlastic"]
+		part.Anchored = true
+		if color == "glass" then
+			part.Material = Enum.Material.Glass
+			part.Reflectance = 0.2
+			if string.match(role, "^Glass") then part.Transparency = 0.5 end
+		end
+		if string.match(role, "Details$") or role == "Windows" or role == "Frames" or role == "Lettering" then
+			part.CanCollide = false
+		elseif part:IsA("MeshPart") then
+			pcall(function() part.CollisionFidelity = Enum.CollisionFidelity.Box end)
+		end
+	end
+end
+'''
 
 
 def main():
@@ -1091,7 +1138,8 @@ def main():
             dy = row_y + (i // cols) * 90
             for ob in col.objects:
                 ob.location += Vector((dx, dy, 0))
-    bpy.data.images["palette"].pack()
+    with open(os.path.join(OUT, "SetupCity.lua"), "w") as f:
+        f.write(LUA % "\n".join(f"\t{k} = Color3.fromHex('{v}')," for k, v in COLORS.items()))
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "CityPack_all.blend"))
 
 

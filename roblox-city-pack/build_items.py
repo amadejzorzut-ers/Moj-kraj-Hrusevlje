@@ -9,7 +9,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common
 from cars import CARS, build_car
-from guns import GUNS
+from guns import GUNS, detail
 from items import ITEMS
 
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
@@ -32,6 +32,12 @@ for _, model in game:GetService("Selection"):Get() do
 		part.Color = COLORS[color]
 		if part:IsA("MeshPart") then part.TextureID = "" end
 		part.Material = Enum.Material.SmoothPlastic
+		if role == "Paint" or role == "Roof" then part.Reflectance = 0.12 end
+		if role == "Windows" then part.Reflectance = 0.25 end
+		if color == "rubber" then part.Material = Enum.Material.Rubber end
+		if color == "chrome" or color == "titanium" or color == "steel" then
+			part.Material = Enum.Material.Metal
+		end
 		part.Anchored = ANCHOR
 		if NEW_PAINT and role == "Paint" then part.Color = NEW_PAINT end
 		if role == "Windows" or role == "Bag" then part.Transparency = 0.35 end
@@ -61,11 +67,14 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     listing = ["IN-GAME NAME            INSPIRED BY", ""]
     sets = [("Cars", [lambda c=c: (build_car(c), c["insp"]) for c in CARS], ("Paint",)),
-            ("Guns", [lambda f=f: (lambda g: (g, g.insp))(f()) for f in GUNS], "all")]
+            ("Guns", [lambda f=f: (lambda g: (g, g.insp))(detail(f())) for f in GUNS], "all")]
     sets += [(k, [lambda f=f: (f(), None) for f in v], ()) for k, v in ITEMS.items()]
     for folder, makers, unwrap in sets:
         for maker in makers:
             model, insp = maker()
+            if folder != "Cars":
+                model.smooth = True
+                model.bevel = {"Guns": .011, "Attachments": .012}.get(folder, .022)
             roles = {r for r, _c in model.groups} if unwrap == "all" else unwrap
             col = model.build(roles)
             common.export(col, os.path.join(OUT, folder, model.name + ".fbx"))
